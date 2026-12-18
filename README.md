@@ -22,7 +22,13 @@ The supplied script suggests installing dependencies with:
 conda install -y -c conda-forge -c bioconda ncbi-datasets-cli skani pandas
 ```
 
-Record actual versions with `datasets version`, `skani --version`, and `python -c 'import pandas; print(pandas.__version__)'` before running. Exact versions were not provided in the script.
+## Versions
+| Packages | Version |
+|--- | --- |
+|datasets| 18.41.1 |
+|skani | 0.4.0 |
+|pandas | 2.3 |
+|Python | 3.10 |
 
 ## HPC resources
 
@@ -37,8 +43,17 @@ Record actual versions with `datasets version`, `skani --version`, and `python -
 
 These are SLURM **requests**, not measured resource usage. Reference download size, disk usage and execution time vary with the number of assemblies available at NCBI. The script uses **10 NCBI rehydration workers** independently of the 8 requested CPUs; consider limiting workers to the allocation and site network policy.
 
-For completed jobs:
+## Initially requested in script:
+```bash
+#SBATCH --cpus-per-task=8
+```
 
+## Additional 10 used: 
+```bash
+skani dist --ql query_list.txt --rl ref_list.txt -t "$THREADS" -n 10 -o ani_raw.tsv
+```
+
+## For completed jobs:
 ```bash
 sacct -j JOB_ID --format=JobID,JobName,Elapsed,AllocCPUS,ReqMem,MaxRSS,State
 ```
@@ -57,6 +72,11 @@ The script reads positional arguments as `Q1` and `Q2`. The original script uses
 
 ### 1. Download NCBI *Leptospira* reference assemblies
 
+Downloading ncbi_datasets to be able to use datasets:
+
+```bash
+micromamba install -c bioconda ncbi-datasets-cli
+```
 The script requests all available *Leptospira* genome assemblies using NCBI Datasets:
 
 ```bash
@@ -66,7 +86,7 @@ unzip -q -o lepto.zip -d lepto_db
 datasets rehydrate --directory lepto_db --max-workers 10
 ```
 
-The script skips downloading if `lepto_db/ncbi_dataset` already exists. **Directory existence alone does not establish that a previous download finished successfully.** Verify that the assembly metadata and genome FASTA files exist and are nonempty before reusing the database. Record the download date and accession versions because NCBI collections change over time.
+The script skips downloading if `lepto_db/ncbi_dataset` already exists.**Directory existence alone does not establish that a previous download finished successfully.** Verify that the assembly metadata and genome FASTA files exist and are nonempty before reusing the database. Record the download date and accession versions because NCBI collections change over time.
 
 ### 2. Prepare reference metadata and FASTA list
 
@@ -135,17 +155,6 @@ The supplied script is a working draft and should be reviewed before claiming fu
 6. Use a run-specific output directory to prevent overwriting `ani_raw.tsv` and other files.
 7. Record the NCBI retrieval date, accession versions, database size, command lines, and tool versions.
 8. Avoid stating that the entire NCBI collection was downloaded if the rehydration was incomplete or filtered.
-
-## Reproducibility checklist
-
-- [ ] Query FASTA provenance and QC recorded
-- [ ] Reference retrieval date and accession versions recorded
-- [ ] Dataset download and rehydration verified
-- [ ] Tool versions recorded
-- [ ] Raw and annotated ANI tables archived
-- [ ] Aligned fractions reviewed for top hits
-- [ ] Species calls independently assessed where ambiguous
-- [ ] SLURM job ID, runtime and resource use recorded
 
 ## Author
 
